@@ -11,8 +11,9 @@ fn open_log() -> io::Result<fs::File> {
     let path = match std::env::var_os("AGYCTL_LOG") {
         Some(p) => PathBuf::from(p),
         None => {
-            let base = std::env::var_os("LOCALAPPDATA")
-                .ok_or_else(|| io::Error::other("set AGYCTL_LOG or LOCALAPPDATA for the log file"))?;
+            let base = std::env::var_os("LOCALAPPDATA").ok_or_else(|| {
+                io::Error::other("set AGYCTL_LOG or LOCALAPPDATA for the log file")
+            })?;
             PathBuf::from(base).join("agyctl").join("agyctl.log")
         }
     };
@@ -30,7 +31,10 @@ fn main() {
             std::process::exit(2);
         }
     };
-    tracing_subscriber::fmt().with_writer(Mutex::new(log)).with_ansi(false).init();
+    tracing_subscriber::fmt()
+        .with_writer(Mutex::new(log))
+        .with_ansi(false)
+        .init();
 
     let agy = std::env::var("AGYCTL_AGY").unwrap_or_else(|_| "agy".to_string());
     tracing::info!(version = env!("CARGO_PKG_VERSION"), agy = %agy, "agyctl starting");

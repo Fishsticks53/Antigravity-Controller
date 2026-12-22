@@ -18,12 +18,18 @@ impl Agyctl {
 
 #[tool_router]
 impl Agyctl {
-    #[tool(description = "Report the agy CLI version, whether it is signed in, and the models it offers. \
-Read-only: runs `agy --version` and `agy models`. Returns JSON with ok, version, signed_in, models and problems.")]
+    #[tool(
+        description = "Report the agy CLI version, whether it is signed in, and the models it offers. \
+Read-only: runs `agy --version` and `agy models`. Returns JSON with ok, version, signed_in, models and problems."
+    )]
     async fn agy_health(&self) -> String {
         tracing::info!(agy = %self.agy, "agy_health called");
         let health = agy::health(&self.agy).await;
-        tracing::info!(ok = health.ok, problems = health.problems.len(), "agy_health done");
+        tracing::info!(
+            ok = health.ok,
+            problems = health.problems.len(),
+            "agy_health done"
+        );
         serde_json::to_string_pretty(&health).expect("Health serializes")
     }
 }
@@ -53,13 +59,19 @@ mod tests {
         let tools = client.list_all_tools().await.unwrap();
         assert_eq!(tools.len(), 1, "{tools:?}");
         assert_eq!(tools[0].name, "agy_health");
-        assert_eq!(tools[0].input_schema.get("type").and_then(|t| t.as_str()), Some("object"));
+        assert_eq!(
+            tools[0].input_schema.get("type").and_then(|t| t.as_str()),
+            Some("object")
+        );
     }
 
     #[tokio::test]
     async fn agy_health_replies_with_json_even_when_agy_is_missing() {
         let client = connect("agyctl-test-no-such-binary").await;
-        let res = client.call_tool(CallToolRequestParams::new("agy_health")).await.unwrap();
+        let res = client
+            .call_tool(CallToolRequestParams::new("agy_health"))
+            .await
+            .unwrap();
         assert_ne!(res.is_error, Some(true));
         let text = &res.content[0].as_text().expect("text content").text;
         let v: serde_json::Value = serde_json::from_str(text).expect("tool reply is JSON");

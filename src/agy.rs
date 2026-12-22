@@ -38,7 +38,12 @@ async fn run(agy: &str, args: &[&str]) -> Result<String, String> {
     cmd.creation_flags(CREATE_NO_WINDOW);
 
     let out = match timeout(CALL_TIMEOUT, cmd.output()).await {
-        Err(_) => return Err(format!("{label}: timed out after {}s", CALL_TIMEOUT.as_secs())),
+        Err(_) => {
+            return Err(format!(
+                "{label}: timed out after {}s",
+                CALL_TIMEOUT.as_secs()
+            ));
+        }
         Ok(Err(e)) => return Err(format!("{label}: could not start `{agy}`: {e}")),
         Ok(Ok(out)) => out,
     };
@@ -46,8 +51,15 @@ async fn run(agy: &str, args: &[&str]) -> Result<String, String> {
         Ok(String::from_utf8_lossy(&out.stdout).into_owned())
     } else {
         let err = String::from_utf8_lossy(&out.stderr);
-        let first = err.lines().find(|l| !l.trim().is_empty()).unwrap_or("(no stderr)");
-        Err(format!("{label}: exit {:?}: {}", out.status.code(), first.chars().take(300).collect::<String>()))
+        let first = err
+            .lines()
+            .find(|l| !l.trim().is_empty())
+            .unwrap_or("(no stderr)");
+        Err(format!(
+            "{label}: exit {:?}: {}",
+            out.status.code(),
+            first.chars().take(300).collect::<String>()
+        ))
     }
 }
 
@@ -71,7 +83,8 @@ pub async fn health(agy: &str) -> Health {
             h.models = parse_models(&out);
             h.signed_in = !h.models.is_empty();
             if !h.signed_in {
-                h.problems.push("agy models succeeded but listed no models".into());
+                h.problems
+                    .push("agy models succeeded but listed no models".into());
             }
         }
         Err(p) => h.problems.push(p),
@@ -94,7 +107,10 @@ pub fn parse_models(stdout: &str) -> Vec<Model> {
         .filter_map(|line| {
             let (id, name) = line.split_once('\t')?;
             let (id, name) = (id.trim(), name.trim());
-            (!id.is_empty() && !name.is_empty()).then(|| Model { id: id.into(), name: name.into() })
+            (!id.is_empty() && !name.is_empty()).then(|| Model {
+                id: id.into(),
+                name: name.into(),
+            })
         })
         .collect()
 }
@@ -113,14 +129,25 @@ gemini-4-hydrogen-low\tGemini Hydrogen (Low)\r\n";
         let h = health("agyctl-test-no-such-binary").await;
         assert!(!h.ok && !h.signed_in);
         assert!(h.version.is_none() && h.models.is_empty());
-        assert_eq!(h.problems.len(), 2, "one problem each for --version and models: {:?}", h.problems);
+        assert_eq!(
+            h.problems.len(),
+            2,
+            "one problem each for --version and models: {:?}",
+            h.problems
+        );
     }
 
     #[test]
     fn parses_stage0_sample() {
         let m = parse_models(SAMPLE);
         assert_eq!(m.len(), 2);
-        assert_eq!(m[0], Model { id: "gemini-helium-high".into(), name: "Gemini Helium (High)".into() });
+        assert_eq!(
+            m[0],
+            Model {
+                id: "gemini-helium-high".into(),
+                name: "Gemini Helium (High)".into()
+            }
+        );
         assert_eq!(m[1].id, "gemini-4-hydrogen-low");
     }
 
