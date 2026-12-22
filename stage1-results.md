@@ -16,6 +16,11 @@ Test model: `gemini-helium-low`. agy processes were run strictly one at a time. 
 | 7 | Permission mode for print runs | Chosen: `--mode accept-edits --sandbox` |
 | 8 | Writes stay inside the worktree | PASS for the targets tried, **except `%TEMP%`** |
 
+## Decisions by Monish (2026-12-22)
+
+- **1A:** accept that `%TEMP%` is writable from the sandbox. Keep worktrees and task state out of Temp.
+- **2A:** add sign-in and quota checks to `agy_health` in a later stage.
+
 ## Decision: permission mode for print runs
 
 Use `--mode accept-edits --sandbox`.
